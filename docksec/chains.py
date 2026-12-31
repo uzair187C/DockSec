@@ -31,6 +31,10 @@ from docksec.redact import starts_with_variable, url_password_hosts
 # handled separately by chain-exposed-escape-path).
 SENSITIVE_HOST_PREFIXES = ("/etc", "/root", "/run", "/var/run", "/proc", "/sys")
 
+# Mounted read-only to give a container the host's time zone. They hold nothing
+# else, so reading them does not help an attacker.
+TIME_ZONE_FILES = ("/etc/localtime", "/etc/timezone")
+
 # Capabilities that can allow a container escape. ALL comes first because it
 # includes SYS_ADMIN.
 ESCAPE_CAPABILITIES = ("ALL", "SYS_ADMIN")
@@ -282,9 +286,12 @@ def _mounts_docker_socket(entry) -> bool:
     return "/run/docker.sock" in f"{entry} {_normalize_posix_path(source)}"
 
 
-def _is_sensitive_host_path(source: str) -> bool:
-    """Return True for sensitive host paths, excluding the Docker socket."""
+def _is_sensitive_host_path(source: str, read_only: bool = False) -> bool:
+    """Return True for sensitive host paths, excluding the Docker socket and
+    time zone files mounted read-only."""
     normalized = _normalize_posix_path(source)
+    if read_only and normalized in TIME_ZONE_FILES:
+        return False
     # Docker socket mounts fall under /run or /var/run, but
     # chain-exposed-escape-path already covers them on internet-facing services.
     if (normalized.removeprefix("/var") + "/").startswith("/run/docker.sock/"):
@@ -308,7 +315,7 @@ def _sensitive_host_mounts(config: Dict) -> List[Dict]:
         if not parsed:
             continue
         source, read_only = parsed
-        if source.startswith("/") and _is_sensitive_host_path(source):
+        if source.startswith("/") and _is_sensitive_host_path(source, read_only):
             mounts.append({"path": _normalize_posix_path(source), "read_only": read_only})
     return mounts
 

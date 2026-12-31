@@ -628,6 +628,36 @@ class TestExposedHostMount(unittest.TestCase):
         self.assertEqual(len(host_mounts), 1)
         self.assertEqual(host_mounts[0]["severity"], "HIGH")
 
+    def test_read_only_time_zone_files_are_not_sensitive(self):
+        """Mounting them read-only is how a container gets the host's time zone."""
+        for volume in (
+            "/etc/localtime:/etc/localtime:ro",
+            "/etc/timezone:/etc/timezone:ro",
+            "/etc//localtime:/etc/localtime:ro",
+            {"type": "bind", "source": "/etc/localtime",
+             "target": "/etc/localtime", "read_only": True},
+        ):
+            with self.subTest(volume=volume):
+                found = chains.detect(_stack({
+                    "web": {"image": "nginx", "ports": ["80:80"], "volumes": [volume]},
+                }))
+                self.assertEqual(found, [])
+
+    def test_mounts_next_to_the_time_zone_files_stay_sensitive(self):
+        for volume, severity in (
+            ("/etc/localtime:/etc/localtime", "CRITICAL"),
+            ("/etc/localtime.d:/x:ro", "HIGH"),
+            ("/etc/passwd:/x:ro", "HIGH"),
+            ("/etc:/x:ro", "HIGH"),
+        ):
+            with self.subTest(volume=volume):
+                found = chains.detect(_stack({
+                    "web": {"image": "nginx", "ports": ["80:80"],
+                            "volumes": ["/etc/localtime:/etc/localtime:ro", volume]},
+                }))
+                self.assertEqual([c["chain_id"] for c in found], ["chain-exposed-host-mount"])
+                self.assertEqual(found[0]["severity"], severity)
+
     def test_only_the_user_part_decides_whether_a_service_is_root(self):
         """In "user:group", the group does not change who the process runs as."""
         for user, severity in (

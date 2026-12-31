@@ -9,7 +9,9 @@ title: "compose-sensitive-host-mount: Sensitive host directory mounted"
 ## What it catches
 
 A service bind-mounts `/`, `/etc`, `/root`, `/run`, `/var/run`, `/proc`, or `/sys`,
-or a path inside one of them (for example `/etc/passwd` or `/root/.ssh`).
+or a path inside one of them (for example `/etc/passwd` or `/root/.ssh`). Read-only mounts of
+`/etc/localtime` and `/etc/timezone` are not reported: they only give the container the time zone
+of the host.
 
 ## Example
 

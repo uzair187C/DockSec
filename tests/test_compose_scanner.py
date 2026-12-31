@@ -696,6 +696,7 @@ def _rule_ids(tmp_path, service_yaml):
     ("/etc/passwd:/host-passwd:ro", "compose-sensitive-host-mount"),
     ("{type: bind, source: /etc/passwd, target: /host-passwd}", "compose-sensitive-host-mount"),
     ("/root/.ssh/id_rsa:/key:ro", "compose-sensitive-host-mount"),
+    ("/etc/localtime:/etc/localtime", "compose-sensitive-host-mount"),
     ("/run:/r", "compose-sensitive-host-mount"),
     ("{type: bind, source: /run/, target: /r}", "compose-sensitive-host-mount"),
     ("/var/run/docker.sock:/s", "compose-docker-socket-mount"),
@@ -723,6 +724,8 @@ def test_host_mount_is_found_in_every_spelling(tmp_path, volume, rule_id):
     "/srv/data:/data",
     "/srv/etc:/etc",
     "/srv/run:/r",
+    "/etc/localtime:/etc/localtime:ro",
+    "{type: bind, source: /etc/timezone, target: /etc/timezone, read_only: true}",
     "{type: bind, source: /etcetera, target: /e}",
     "{type: bind, source: /running, target: /r}",
 ])

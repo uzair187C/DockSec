@@ -293,11 +293,11 @@ class ComposeScanner:
             # compose-docker-socket-mount.
             if _mounts_docker_socket(vol):
                 continue
-            source, _ = _parse_volume(vol) or ('', False)
+            source, read_only = _parse_volume(vol) or ('', False)
             if not source.startswith('/'):
                 continue
             path = _normalize_posix_path(source)
-            if _is_sensitive_host_path(path):
+            if _is_sensitive_host_path(path, read_only):
                 self._add_finding(
                     "compose-sensitive-host-mount", Severity.CRITICAL, "Sensitive Host Mount",
                     f"Bind mount of sensitive host directory: {path}.",
